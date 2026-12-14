@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>环卫采购信息日报看板 · 2026-12-13</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --card: #171a21;
+    --card2: #14171e;
+    --border: #262b36;
+    --text: #e8eaed;
+    --dim: #9aa3b2;
+    --gold: #f5c542;
+    --gold-bg: rgba(245,197,66,0.10);
+    --gold-bd: rgba(245,197,66,0.45);
+    --blue: #4d9fff;
+    --blue-bg: rgba(77,159,255,0.10);
+    --blue-bd: rgba(77,159,255,0.35);
+    --green: #34d399;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: "Microsoft YaHei", "PingFang SC", -apple-system, sans-serif;
+    line-height: 1.65; padding-bottom: 60px;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 20px 14px; }
+
+  header { text-align: center; padding: 14px 0 6px; }
+  header h1 { font-size: 21px; letter-spacing: 1px; }
+  header .range { color: var(--dim); font-size: 13px; margin-top: 4px; }
+  .total-band {
+    display: flex; justify-content: center; gap: 18px; margin: 14px auto 6px;
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 10px; max-width: 460px;
+  }
+  .total-band .tb { text-align: center; }
+  .total-band .num { font-size: 22px; font-weight: 700; color: var(--blue); }
+  .total-band .lbl { font-size: 11.5px; color: var(--dim); }
+  .total-band .num.gold { color: var(--gold); }
+
+  .tip {
+    text-align: center; color: var(--dim); font-size: 12px;
+    margin: 8px auto 2px; max-width: 460px;
+  }
+
+  /* ===== 一级：区域卡片 ===== */
+  .region-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 15px 16px; margin: 12px 0; cursor: pointer;
+    display: flex; align-items: center; gap: 12px;
+    transition: transform .12s ease;
+  }
+  .region-card:active { transform: scale(.985); }
+  .region-card.key {
+    border: 1.5px solid var(--gold-bd);
+    background: linear-gradient(135deg, rgba(245,197,66,0.09), rgba(245,197,66,0.02));
+  }
+  .rc-num {
+    flex-shrink: 0; width: 40px; height: 40px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 21px; background: #1d222c; border: 1px solid var(--border);
+  }
+  .region-card.key .rc-num { background: var(--gold-bg); border-color: var(--gold-bd); }
+  .rc-main { flex: 1; min-width: 0; }
+  .rc-name { font-size: 16px; font-weight: 700; }
+  .rc-name .emoji { margin-right: 5px; }
+  .region-card.key .rc-name { color: var(--gold); }
+  .rc-prov { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    font-size: 11.5px; color: var(--dim); background: #1d222c;
+    border: 1px solid var(--border); border-radius: 20px; padding: 2px 9px;
+    cursor: pointer; transition: color .12s ease, border-color .12s ease;
+  }
+  .chip:hover { color: var(--blue); border-color: var(--blue-bd); background: var(--blue-bg); }
+  .region-card.key .chip { background: rgba(245,197,66,0.08); border-color: rgba(245,197,66,0.25); color: #d8b85a; }
+  .rc-count {
+    flex-shrink: 0; text-align: center; background: var(--blue-bg);
+    border: 1px solid var(--blue-bd); border-radius: 10px; padding: 5px 11px;
+  }
+  .rc-count .n { font-size: 18px; font-weight: 700; color: var(--blue); line-height: 1.2; }
+  .rc-count .t { font-size: 10.5px; color: var(--dim); }
+  .region-card.key .rc-count { background: var(--gold-bg); border-color: var(--gold-bd); }
+  .region-card.key .rc-count .n { color: var(--gold); }
+  .rc-arrow { color: var(--dim); font-size: 16px; flex-shrink: 0; }
+
+  /* ===== 二级/三级 ===== */
+  #detail { display: none; }
+  .back-bar { display: flex; align-items: center; gap: 10px; margin: 4px 0 14px; flex-wrap: wrap; }
+  .back-btn {
+    background: var(--card); border: 1px solid var(--border); color: var(--text);
+    border-radius: 10px; padding: 7px 14px; font-size: 13.5px; cursor: pointer;
+  }
+  .copy-btn {
+    background: var(--blue-bg); border: 1px solid var(--blue-bd); color: var(--blue);
+    border-radius: 10px; padding: 7px 14px; font-size: 13px; cursor: pointer; margin-left: auto;
+  }
+  .detail-title { font-size: 18px; font-weight: 700; padding: 4px 2px; }
+  .detail-title.key { color: var(--gold); }
+  .detail-sub { color: var(--dim); font-size: 12.5px; padding: 0 2px 8px; }
+
+  .prov-block { margin: 12px 0; }
+  .prov-head {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 6px 4px; border-bottom: 1px solid var(--border);
+  }
+  .prov-name { font-size: 14.5px; font-weight: 700; }
+  .prov-head .pc {
+    font-size: 11px; font-weight: 600; color: var(--blue);
+    background: var(--blue-bg); border: 1px solid var(--blue-bd);
+    border-radius: 20px; padding: 1px 9px;
+  }
+  .prov-head.key-prov .pc { color: var(--gold); background: var(--gold-bg); border-color: var(--gold-bd); }
+  .prov-cnt { font-size: 12px; color: var(--dim); }
+  .prov-cnt b { color: #7dd3fc; font-weight: 600; }
+  .prov-head.key-prov .prov-cnt b { color: var(--gold); }
+  .prov-link {
+    margin-left: auto; font-size: 11.5px; color: var(--blue); background: var(--blue-bg);
+    border: 1px solid var(--blue-bd); border-radius: 8px; padding: 2px 9px; cursor: pointer;
+  }
+
+  .cat-head {
+    margin: 14px 0 2px; font-size: 13.5px; font-weight: 700; color: #7dd3fc;
+    border-left: 3px solid var(--blue); padding-left: 8px; line-height: 1.5;
+  }
+  .cat-head .cn { font-weight: 400; color: var(--dim); font-size: 11.5px; margin-left: 6px; }
+
+  .item {
+    background: var(--card2); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 14px; margin: 10px 0;
+  }
+  .item-title { font-size: 14.5px; font-weight: 600; line-height: 1.5; }
+  .badge {
+    display: inline-block; font-size: 10.5px; font-weight: 700; border-radius: 5px;
+    padding: 1px 7px; margin-right: 7px; vertical-align: 1.5px;
+  }
+  .b-yx { background: rgba(52,211,153,.15); color: var(--green); border: 1px solid rgba(52,211,153,.4); }
+  .b-zb { background: rgba(77,159,255,.15); color: var(--blue); border: 1px solid var(--blue-bd); }
+  .b-cs { background: rgba(167,139,250,.15); color: #a78bfa; border: 1px solid rgba(167,139,250,.4); }
+  .b-zd { background: rgba(245,197,66,.13); color: var(--gold); border: 1px solid var(--gold-bd); }
+  .b-gz { background: rgba(248,113,113,.13); color: #f87171; border: 1px solid rgba(248,113,113,.35); }
+  .item-meta { font-size: 12.5px; color: var(--dim); margin-top: 5px; }
+  .item-meta b { color: #7dd3fc; font-weight: 600; }
+  .item-brief { font-size: 12.5px; color: var(--dim); margin-top: 5px; }
+  .item-brief .bl { color: #b6c2d9; }
+  .item-link {
+    display: inline-block; margin-top: 8px; font-size: 12.5px; color: var(--blue);
+    text-decoration: none; border: 1px solid var(--blue-bd); border-radius: 8px; padding: 4px 12px;
+  }
+
+  #toast {
+    position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%);
+    background: rgba(52,211,153,.15); color: var(--green); border: 1px solid rgba(52,211,153,.4);
+    border-radius: 10px; padding: 8px 18px; font-size: 13px; display: none; z-index: 99;
+    max-width: 90%; word-break: break-all;
+  }
+
+  footer { text-align: center; color: var(--dim); font-size: 11.5px; margin-top: 30px; line-height: 1.9; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>🧹 环卫采购信息日报看板</h1>
+    <div class="range" id="dateLine">公告发布日期：加载中…</div>
+  </header>
+
+  <div class="total-band">
+    <div class="tb"><div class="num gold" id="sumKey">0</div><div class="lbl">⭐ 重点区域</div></div>
+    <div class="tb"><div class="num" id="sumAll">0</div><div class="lbl">📊 今日总数</div></div>
+    <div class="tb"><div class="num" id="sumYx">0</div><div class="lbl">🟢 意向/需求公示</div></div>
+  </div>
+  <div class="tip">💡 点击区域查看全省明细；直接点击<b>省名标签</b>可跳到该省公告列表；每省右上角 🔗 可复制该省专属链接分享给当地同事</div>
+
+  <div id="home"></div>
+
+  <div id="detail">
+    <div class="back-bar">
+      <button class="back-btn" id="backBtn" onclick="routeBack()">← 返回</button>
+      <button class="copy-btn" onclick="copyCurrentLink()">🔗 复制当前链接</button>
+    </div>
+    <div class="detail-title" id="dTitle"></div>
+    <div class="detail-sub" id="dSub"></div>
+    <div id="dBody"></div>
+  </div>
+
+  <div id="toast"></div>
+
+  <footer>
+    数据来源：中国政府采购网及各省政府采购平台 · 每工作日 9:15 自动更新<br>
+    ⭐ 存量重点区域：广东/新疆/贵州/重庆/山东/山西/北京/江苏/浙江
+  </footer>
+</div>
+
+<script>
+window.DASHBOARD_DATA = {"date":"2026-12-13","regions":[{"slug":"key","num":"1️⃣","emoji":"⭐","name":"存量重点区域","key":true,"provinces":[{"name":"广东","items":[{"t":"寮步镇2027至2029年环卫保洁（含公厕管养）及绿化管养项目结果公告","y":"中标","m":"中标：14817.62万元","a":"年化约4939.21万","d":"期限：环卫2027-01-01至2029-12-31／绿化2027-01-16起","brief":"东莞寮步镇全域环卫保洁含公厕管养＋绿化管养三年一体化，东莞市东寮环境（联合体：东实城市环境）中标，一年一签考核续签","url":"http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261211_27865277.htm"},{"t":"石排镇生活垃圾清运及主干道清扫养护项目结果公告","y":"中标","m":"中标：6619.82万元","a":"年化约3309.91万","d":"期限：24个月（2027-01-01至2028-12-31）","brief":"东莞石排镇全域生活垃圾清运＋主干道清扫养护打包，东莞市东实城龙环境（联合体：东燕环境）中标，综合得分93.59","url":"http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261211_27862195.htm"},{"t":"茂南工业园区绿化养护、道路保洁及路灯维护工程结果公告","y":"中标","m":"中标：559.00万元","d":"期限：1年（合同签订之日起）","brief":"茂名茂南区工业园区绿化养护＋道路保洁＋路灯维护一体打包，茂南区城兴园区运营管理中标","url":"http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261211_27864055.htm"},{"t":"珠海市担杆镇人民政府2027年度外伶仃岛垃圾处置设施设备日常运维服务采购项目竞争性磋商公告","y":"磋商","m":"预算：172.51万元","d":"期限：至2027-12-31","brief":"珠海担杆镇外伶仃岛垃圾处置设施设备年度运维（含日常运行看护与站点管理）服务采购","url":"http://www.ccgp.gov.cn/cggg/dfgg/jzxcs/202612/t20261212_27868574.htm"}]},{"name":"山东","items":[{"t":"青岛市李沧区城市建设管理局李沧区环卫一体化市场化项目中标公告","y":"中标","m":"中标：17900.00万元","a":"年化约17900万","d":"期限：1年（届满核准可续签，累计不超过3年）","brief":"★北控城市环境服务集团中标！青岛李沧全区环卫一体化市场化首轮，含道路清扫保洁洒水、生活垃圾餐厨垃圾清运、垃圾容器与中转站运维、公厕保洁运维、粪便抽运，须配无人清扫车2辆；累计服务期不超3年、合同总额5.4亿","url":"http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261211_27868225.htm"},{"t":"日照高新区2027年生活垃圾收集站运行维护及生活垃圾清运转运保洁服务项目(二次)公开招标招标公告","y":"招标","m":"预算：350.00万元","d":"期限：见原文","brief":"日照高新区2027年生活垃圾收集站运行维护＋生活垃圾清运转运保洁，二次招标","url":"http://www.ccgp.gov.cn/cggg/dfgg/gkzb/202612/t20261211_27868040.htm"},{"t":"临沂市高铁区域综合保障服务采购项目竞争性磋商公告","y":"磋商","m":"预算：100.00万元","d":"期限：见采购文件","brief":"临沂高铁（火车站）区域综合保障服务，含区域保洁与秩序保障，最高限价100万","url":"http://www.ccgp.gov.cn/cggg/dfgg/jzxcs/202612/t20261211_27868422.htm"},{"t":"胶州市胶东街道办事处胶东街道生活垃圾清运服务项目成交公告","y":"中标","m":"成交：102.79万元","d":"期限：不超3年，一年一签（预算为一年价格）","brief":"胶州胶东街道全域生活垃圾清运，青岛鸿运达物业中标，考核合格逐年续签","url":"http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261211_27868081.htm"},{"t":"2027年东昌府区段国省干线公路路面保洁项目（一季度）竞争性磋商公告","y":"磋商","m":"预算：137.14万元","d":"期限：签订之日起三个月","brief":"聊城东昌府区国省干线公路路面保洁一季度标段，公路保洁按季度发包","url":"http://www.ccgp.gov.cn/cggg/dfgg/jzxcs/202612/t20261211_27868426.htm"},{"t":"2026年水集街道农村改厕粪污收集清运服务项目成交公告","y":"中标","m":"成交：53.19万元","d":"期限：合同签订日起一年","brief":"青岛莱西水集街道农村改厕粪污收集清运，青岛祥源水利工程中标","url":"http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261211_27868129.htm"},{"t":"济南市济阳区环境卫生管护中心城区环卫作业市场化项目采购更正公告（第一次）","y":"更正","m":"预算：见原文","d":"期限：见原文","brief":"济南济阳区城区环卫作业市场化（12-08首发），本次更正采购文件部分条款","url":"http://www.ccgp.gov.cn/cggg/dfgg/gzgg/202612/t20261211_27868289.htm"},{"t":"山东省德州市武城县武城镇人民政府2026年环卫一体化采购项目采购更正公告（第一次）","y":"更正","m":"预算：见原文","d":"期限：见原文","brief":"德州武城县武城镇2026年环卫一体化（11-26首发），本次更正采购文件部分条款","url":"http://www.ccgp.gov.cn/cggg/dfgg/gzgg/202612/t20261211_27868152.htm"},{"t":"烟台市公路事业发展中心2027年烟台市芝罘区、莱山区、高新区、牟平区普通国省道日常保洁保养服务项目公开招标公告（预采购）","y":"更正","m":"预算：见原文","d":"期限：见原文","brief":"烟台公路中心2027年芝罘莱山高新牟平四区国省道日常保洁保养（预采购），本次为三次更正","url":"http://www.ccgp.gov.cn/cggg/dfgg/gzgg/202612/t20261211_27868078.htm"},{"t":"烟台市公路事业发展中心2027年烟台市开发区、福山区、蓬莱区（含长岛综合试验区）普通国省道日常保洁保养服务项目公开招标公告（预采购）","y":"更正","m":"预算：见原文","d":"期限：见原文","brief":"烟台公路中心2027年开发区福山蓬莱（含长岛）国省道日常保洁保养（预采购），本次为二次更正","url":"http://www.ccgp.gov.cn/cggg/dfgg/gzgg/202612/t20261211_27868065.htm"},{"t":"烟台市公路事业发展中心2027年烟台市龙口、招远、莱州普通国省道日常保洁保养服务项目公开招标公告（预采购）","y":"更正","m":"预算：见原文","d":"期限：见原文","brief":"烟台公路中心2027年龙口招远莱州国省道日常保洁保养（预采购），本次为更正公告","url":"http://www.ccgp.gov.cn/cggg/dfgg/gzgg/202612/t20261211_27868055.htm"},{"t":"烟台市公路事业发展中心2027年烟台市莱阳、海阳、栖霞普通国省道日常保洁保养服务项目公开招标公告（预采购）","y":"更正","m":"预算：见原文","d":"期限：见原文","brief":"烟台公路中心2027年莱阳海阳栖霞国省道日常保洁保养（预采购），本次为更正公告","url":"http://www.ccgp.gov.cn/cggg/dfgg/gzgg/202612/t20261211_27868076.htm"}]},{"name":"江苏","items":[{"t":"丹阳市丹北镇环卫保洁服务项目采购公告","y":"招标","m":"预算：1600.00万元","d":"期限：1年","brief":"镇江丹阳市丹北镇全镇环卫保洁服务，预算1600万/年，2027-01-05开标，专门面向中小企业","url":"http://www.ccgp.gov.cn/cggg/dfgg/gkzb/202612/t20261211_27863534.htm"},{"t":"2027-2029年度泰州医药高新区（高港区）城区绿化养护项目采购公告","y":"招标","m":"预算：2317.32万元","a":"年化约772.44万","d":"期限：3年（2027-2029）","brief":"泰州医药高新区（高港区）城区绿化养护三年标，2027-01-04开标","url":"http://www.ccgp.gov.cn/cggg/dfgg/gkzb/202612/t20261211_27860580.htm"},{"t":"建湖县庆丰镇环卫一体化服务项目 中标公告","y":"中标","m":"中标：797.22万元","a":"年化约265.74万","d":"期限：3年（一年一签考核续签）","brief":"盐城建湖庆丰镇环卫一体化，含道路保洁、公厕运维、绿化养护、双机位垃圾中转站运维、垃圾收集清运、河道保洁、秸秆清运、集镇洗扫，江苏燕舞物业中标","url":"http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261211_27863975.htm"},{"t":"南通市海门区交通运输局采购海门区2027年公路绿化养护项目采购公告","y":"招标","m":"预算：500.00万元","d":"期限：1年（2027年）","brief":"南通海门区2027年公路绿化养护，2027-01-05开标","url":"http://www.ccgp.gov.cn/cggg/dfgg/gkzb/202612/t20261211_27863451.htm"},{"t":"如东小洋口旅游度假区2027年度第三方安保、环卫服务项目公开招标公告","y":"招标","m":"预算：130.00万元","d":"期限：12个月","brief":"南通如东小洋口旅游度假区2027年度第三方安保＋环卫服务，最高限价110万，专门面向中小微","url":"http://www.ccgp.gov.cn/cggg/dfgg/gkzb/202612/t20261211_27863535.htm"},{"t":"石湖乡2027年镇区保洁和农村生活垃圾转运外包项目采购公告","y":"磋商","m":"预算：120.00万元","d":"期限：一年","brief":"连云港东海县石湖乡镇区＋3个行政村全域保洁和11个行政村生活垃圾收运，含中转站运维","url":"http://www.ccgp.gov.cn/cggg/dfgg/jzxcs/202612/t20261211_27865014.htm"},{"t":"道路保洁市场化服务项目成交公告","y":"成交","m":"成交：188.00万元","d":"期限：见原文","brief":"南京溧水区永阳街道道路保洁市场化服务，江苏君美环境科技成交","url":"http://www.ccgp.gov.cn/cggg/dfgg/cjgg/202612/t20261211_27864955.htm"}]},{"name":"浙江","items":[{"t":"2027年-2028年临平区核心区块综合养护三标段（市政、保洁、雨水管网）的公开招标公告","y":"招标","m":"预算：3629.08万元","d":"期限：2027-2028年","brief":"杭州临平区核心区块综合养护三标段，市政＋保洁＋雨水管网一体，2027-01-06开标","url":"http://www.ccgp.gov.cn/cggg/dfgg/gkzb/202612/t20261211_27864958.htm"},{"t":"2027年-2028年临平区核心区块综合养护二标段（市政、保洁、雨水管网）的公开招标公告","y":"招标","m":"预算：1826.84万元","d":"期限：2027-2028年","brief":"杭州临平区核心区块综合养护二标段，市政＋保洁＋雨水管网一体，2027-01-05开标","url":"http://www.ccgp.gov.cn/cggg/dfgg/gkzb/202612/t20261211_27865620.htm"},{"t":"耀华建设管理有限公司关于2027年-2028年临平区核心区块道路绿化养护一标段的（电子招投标）公开招标公告","y":"招标","m":"预算：1098.34万元","d":"期限：2027-2028年","brief":"杭州临平区核心区块道路绿化养护一标段，2027-01-11开标","url":"http://www.ccgp.gov.cn/cggg/dfgg/gkzb/202612/t20261211_27864194.htm"},{"t":"杭州驰超建设项目管理有限公司关于2027年-2028年临平区核心区块道路绿化养护二标段的公开招标公告","y":"招标","m":"预算：1196.16万元","d":"期限：2027-2028年","brief":"杭州临平区核心区块道路绿化养护二标段，2027-01-12开标","url":"http://www.ccgp.gov.cn/cggg/dfgg/gkzb/202612/t20261211_27861299.htm"},{"t":"浙江玖裕建设管理有限公司关于2027年-2028年临平区核心区块道路绿化养护三标段的公开招标公告","y":"招标","m":"预算：991.72万元","d":"期限：2027-2028年","brief":"杭州临平区核心区块道路绿化养护三标段，2027-01-13开标","url":"http://www.ccgp.gov.cn/cggg/dfgg/gkzb/202612/t20261211_27865107.htm"},{"t":"2027年笕桥街道辖区71座公厕保洁服务项目（标项一至四）中标结果公告","y":"中标","m":"中标：合计765.47万元","a":"四个标项合计765.47万","d":"期限：见原文","brief":"杭州上城区笕桥街道71座公厕保洁分4个标项，标项一175.56万、标项二189.35万、标项三207.50万、标项四193.06万","url":"http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261212_27868749.htm"},{"t":"浙江益诚工程咨询有限公司关于2027年度柯桥区夏履镇集镇环境卫生保洁、垃圾中转站管理及垃圾清运项目(第二次)的公开招标公告","y":"招标","m":"预算：232.77万元","d":"期限：1年（签定起一年）","brief":"绍兴柯桥夏履镇集镇环境卫生保洁＋垃圾中转站管理＋垃圾清运，首次废标后二次招标","url":"http://www.ccgp.gov.cn/cggg/dfgg/gkzb/202612/t20261212_27868966.htm"},{"t":"丽水兴恒工程咨询有限公司关于龙泉市五个区块绿化管理养护服务项目的公开招标公告","y":"招标","m":"预算：合计531.93万元","d":"期限：见原文","brief":"丽水龙泉市剑川大道、迎宾大道、环城南路、创业大道、江北五个区块绿化管理养护分标招标：138.48万／104.60万／97.55万／80.88万／110.42万","url":"http://www.ccgp.gov.cn/cggg/dfgg/gkzb/202612/t20261212_27869697.htm"},{"t":"温州市滨海招标代理有限公司关于洞头区大门镇道路保洁项目（2027年-2028年）的公开招标公告","y":"招标","m":"预算：200.00万元","d":"期限：2027年1月至2028年1月","brief":"温州洞头区大门镇道路保洁两年标","url":"http://www.ccgp.gov.cn/cggg/dfgg/gkzb/202612/t20261213_27870316.htm"},{"t":"浙江富力诚欣工程顾问有限公司关于所前镇工业园区保洁及绿化养护项目的公开招标公告","y":"招标","m":"预算：192.00万元","d":"期限：见原文","brief":"杭州萧山区所前镇工业园区保洁＋绿化养护，接受联合体","url":"http://www.ccgp.gov.cn/cggg/dfgg/gkzb/202612/t20261212_27868613.htm"},{"t":"浙江至诚工程咨询有限责任公司关于义乌市人民政府福田街道河道保洁项目中标(成交)结果公告","y":"中标","m":"中标：108.00万元","d":"期限：见原文","brief":"义乌福田街道河道保洁服务，按报价方式成交","url":"http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261212_27869017.htm"},{"t":"新昌县晨升工程项目管理有限公司关于新昌县澄潭街道（梅渚片）生活垃圾收集、清运、处理采购项目的公开招标公告","y":"招标","m":"预算：90.00万元","d":"期限：1年（具体以合同签订为准）","brief":"绍兴新昌澄潭街道梅渚片生活垃圾收集＋清运＋处理，首次废标后重新招标","url":"http://www.ccgp.gov.cn/cggg/dfgg/gkzb/202612/t20261212_27868962.htm"},{"t":"浙江翔实建设项目管理有限公司关于齐贤街道2027年度大件垃圾清运处置项目的更正公告","y":"更正","m":"预算：见原文","d":"期限：见原文","brief":"绍兴柯桥齐贤街道2027年度大件垃圾清运处置（12-07首发），本次更正采购文件","url":"http://www.ccgp.gov.cn/cggg/dfgg/gzgg/202612/t20261212_27869367.htm"},{"t":"浙江巨合建设项目管理有限公司关于2027年丰门街道河道保洁服务项目的更正公告","y":"更正","m":"预算：见原文","d":"期限：见原文","brief":"温州鹿城丰门街道2027年河道保洁（12-08首发），本次更正采购文件","url":"http://www.ccgp.gov.cn/cggg/dfgg/gzgg/202612/t20261212_27869073.htm"}]},{"name":"新疆","items":[{"t":"克拉玛依市克拉玛依区城市管理局-2027年克拉玛依区城区道路清扫保洁项目公开招标公告","y":"招标","m":"预算：5646.31万元","d":"期限：1年（签订之日起）","brief":"克拉玛依区城区道路人工＋机械清扫保洁、洒水冲洗、垃圾清运、市政环卫设施保洁、非法小广告清除及无主空地清理，不接受联合体","url":"http://www.ccgp.gov.cn/cggg/dfgg/gkzb/202612/t20261213_27870313.htm"},{"t":"吐尔尕特口岸绿化养护、环卫清扫、垃圾清运等物业服务采购项目公开招标公告","y":"招标","m":"预算：270.00万元","d":"期限：合同一年一签","brief":"克州吐尔尕特口岸绿化养护＋环卫清扫＋垃圾清运打包，2027-01-04开标","url":"http://www.ccgp.gov.cn/cggg/dfgg/gkzb/202612/t20261212_27869882.htm"},{"t":"吐鲁番市托克逊县生活垃圾分类收运及处理建设项目（一期）-一标段中标(成交)结果公告","y":"中标","m":"中标：299.60万元","d":"期限：见原文","brief":"吐鲁番托克逊县生活垃圾分类收运及处理建设一期一标段，分类收运处理服务落地","url":"http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261212_27868959.htm"},{"t":"2027-2029年尉犁县园林绿化养护服务项目（一包）的更正公告","y":"更正","m":"预算：416.00万元","a":"年化约138.67万","d":"期限：3年（2027-2029）","brief":"巴州尉犁县2027-2029年园林绿化养护一包，本次为采购公告与采购文件更正","url":"http://www.ccgp.gov.cn/cggg/dfgg/gzgg/202612/t20261211_27867563.htm"},{"t":"2027-2029年尉犁县园林绿化养护服务项目（二包）的更正公告","y":"更正","m":"预算：340.77万元","a":"年化约113.59万","d":"期限：3年（2027-2029）","brief":"巴州尉犁县2027-2029年园林绿化养护二包，本次为采购公告与采购文件更正","url":"http://www.ccgp.gov.cn/cggg/dfgg/gzgg/202612/t20261211_27867560.htm"}]},{"name":"北京","items":[{"t":"市容环境管理所选取劳务外包公司中标公告","y":"中标","m":"中标：522.11万元","d":"期限：见原文","brief":"北京石景山区市容环境管理所作业劳务外包（201条道路非法小广告清除、17座过街天桥清扫保洁、冬季扫雪铲冰、城市家具巡护），德润鑫（北京）物业中标","url":"http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261211_27866599.htm"}]},{"name":"山西","items":[{"t":"稷山县市容环卫中心稷山县生活垃圾焚烧处置项目单一来源公示","y":"单一来源","m":"预算：1140.00万元","d":"期限：见公示原文","brief":"运城稷山县全域生活垃圾焚烧处置服务，采用单一来源方式采购，预算1140万","url":"http://www.ccgp.gov.cn/cggg/dfgg/dylygg/202612/t20261211_27863634.htm"}]}]},{"slug":"central","num":"2️⃣","emoji":"","name":"中部","key":false,"provinces":[{"name":"河南","items":[{"t":"周口市城乡一体化示范区综合执法中心环卫保洁服务采购项目-中标公告","y":"中标","m":"中标：5177.37万元","d":"期限：见招标文件","brief":"周口市城乡一体化示范区环卫保洁分7个标包，河南基洁环保等7家分别中标，合计5177.37万（1包1170.54万最大）","url":"http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261211_27861433.htm"},{"t":"林州市城市管理局关于部分道路及公厕中转站环卫保洁项目-中标公告","y":"中标","m":"中标：5027.77万元","a":"年化约1675.92万","d":"期限：3年","brief":"安阳林州市城管局136座公厕＋55座垃圾中转站＋11条道路＋林河公园路桥环卫保洁，1675.92万/年×3年，林州市环卫保洁服务有限公司中标","url":"http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261211_27862869.htm"},{"t":"淅川县城市管理局南部水城绿化养护项目-公开招标公告","y":"招标","m":"预算：450.00万元","d":"期限：见原文","brief":"南阳淅川县城市管理局南部水城绿化养护","url":"http://www.ccgp.gov.cn/cggg/dfgg/gkzb/202612/t20261211_27862042.htm"},{"t":"淅川县城市管理局同人公园绿化养护实施社会购买服务项目-公开招标公告","y":"招标","m":"预算：119.44万元","d":"期限：见原文","brief":"南阳淅川县同人公园绿化养护社会化购买服务","url":"http://www.ccgp.gov.cn/cggg/dfgg/gkzb/202612/t20261211_27862110.htm"},{"t":"正阳县城市管理局正阳县2026年城区道路清扫保洁、生活垃圾清运市场化运营服务项目-结果更正公告","y":"更正","m":"预算：见原文","d":"期限：见原文","brief":"驻马店正阳县2026年城区道路清扫保洁＋生活垃圾清运市场化运营，本次为结果更正","url":"http://www.ccgp.gov.cn/cggg/dfgg/gzgg/202612/t20261211_27859944.htm"},{"t":"濮阳经济技术开发区胡村乡人民政府2027年1月政府采购意向","y":"意向","m":"预算：150.31万元","d":"期限：预计2027年1月采购","brief":"濮阳经开区胡村乡乡村环境卫生一体化服务项目采购意向，150.31万，预计2027年1月启动","url":"https://zfcg.henan.gov.cn/henan/content?infoId=2059636"}]},{"name":"湖北","items":[{"t":"原化工区道路喷雾降尘服务征求意见公告","y":"需求公示","m":"预算：358.13万元","d":"期限：征求意见2026-12-14至12-16","brief":"武汉青山区城管执法局原化工区道路喷雾降尘服务需求公示，预算控制最高价358.13万，12月14日起征求意见","url":"http://www.ccgp-hubei.gov.cn/notice/202612/notice_ef3df8dcf086412e9c68d81cf83b2eba.html"},{"t":"五峰镇人居环境综合治理购买服务需求公示","y":"需求公示","m":"预算：80.00万元","d":"期限：征求意见至2026-12-14","brief":"宜昌五峰镇人居环境综合治理购买服务需求公示，预算80万，征求意见截止12-14","url":"https://ggzy.sc.yichang.gov.cn/jyxx/003002/003002002/20261212/917b3eb2-6136-42b9-b89c-30aeaf0d640c.html"},{"t":"汉川市刘家隔镇清洁乡村全域保洁市场化服务项目中标成交公告","y":"中标","m":"中标：930.00万元","a":"年化约310.00万","d":"期限：3年","brief":"孝感汉川刘家隔镇清洁乡村全域保洁市场化，长沙盈峰环境产业中标，综合得分89.67","url":"http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261211_27865837.htm"},{"t":"武汉市江夏区供排水事务中心2027年江夏区金鞭港水面保洁、曝气、生态浮岛、变压器及岸线维护服务项目中标(成交)结果公告","y":"中标","m":"中标：58.60万元","d":"期限：合同签订后一年","brief":"武汉江夏金鞭港水面保洁＋曝气＋生态浮岛＋岸线维护综合服务，湖北禹山建设服务中标","url":"http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261211_27865110.htm"},{"t":"广水市环卫一体市场化运行项目更正公告","y":"更正","m":"预算：见原文","d":"期限：见原文","brief":"随州广水市环卫一体市场化运行项目更正，原公告编号HBCZ-2601061037-2634","url":"http://www.ccgp.gov.cn/cggg/dfgg/gzgg/202612/t20261211_27865695.htm"}]},{"name":"陕西","items":[{"t":"靖边县席麻湾镇域生活垃圾治理采购项目竞争性谈判公告","y":"谈判","m":"预算：99.31万元","d":"期限：按公告日历日完成","brief":"榆林靖边县席麻湾镇镇域生活垃圾治理服务采购","url":"http://www.ccgp.gov.cn/cggg/dfgg/jzxtpgg/202612/t20261213_27870181.htm"},{"t":"麟游县园林绿化管理站麟游县城区餐厨垃圾清运处置服务项目竞争性磋商公告","y":"磋商","m":"预算：40.00万元","d":"期限：1年（年度考核动态续约）","brief":"宝鸡麟游县城区餐厨垃圾清运处置服务，年度考核动态续约机制","url":"http://www.ccgp.gov.cn/cggg/dfgg/jzxcs/202612/t20261213_27870078.htm"}]}]},{"slug":"north","num":"3️⃣","emoji":"","name":"北部","key":false,"provinces":[{"name":"天津","items":[{"t":"天津市西青区张家窝镇人民政府机关 张家窝镇垃圾清运项目 (项目编号:ACZX2026-053)中标公告","y":"中标","m":"中标：972.02万元","d":"期限：1年（合同签订之日起）","brief":"天津西青张家窝镇全域生活垃圾定点收集密闭转运，覆盖居民小区、驻镇企业、学校等，天津元林城市环境服务中标","url":"http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261211_27868317.htm"},{"t":"天津市北辰区小淀镇人民政府机关 小淀镇生活垃圾清运及环卫保洁服务项目 (项目编号:JCZB-C-2026085)中标公告","y":"中标","m":"中标：452.60万元","d":"期限：1年（合同签订之日起）","brief":"天津北辰小淀镇生活垃圾清运＋清扫保洁＋洒水＋中转站管护，天津恒泽保洁服务中标","url":"http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261211_27868398.htm"},{"t":"天津市西青区中北镇人民政府机关 天津市西青区中北镇2027年环外河道保洁服务项目 (项目编号:BNZB-2026-B-1028)中标公告","y":"中标","m":"中标：135.80万元","d":"期限：2027-01-01至2027-12-31","brief":"天津西青中北镇2027年环外河道保洁服务，西青益昇物业中标","url":"http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261211_27868316.htm"},{"t":"天津市河北区人民政府新开河街道办事处机关 新开河街保洁队服务外包项目（项目编号:JHZC2026-Nov156）更正公告","y":"更正","m":"预算：见原文","d":"期限：见原文","brief":"天津河北区新开河街保洁队服务外包，本次为更正公告","url":"http://www.ccgp.gov.cn/cggg/dfgg/gzgg/202612/t20261211_27868342.htm"}]},{"name":"黑龙江","items":[{"t":"北安市城市管理综合执法局北安市生活垃圾处理服务采购实行单一来源采购方式的公示","y":"单一来源","m":"预算：410.63万元","d":"期限：见公示原文","brief":"黑河北安市生活垃圾处理服务，采用单一来源方式采购，预算410.63万","url":"http://www.ccgp.gov.cn/cggg/dfgg/dylygg/202612/t20261211_27859563.htm"},{"t":"哈尔滨市南岗区松花江街道办事处环境卫生清扫保洁服务项目竞争性磋商公告","y":"磋商","m":"预算：176.75万元","d":"期限：至2027-12-31（视履约可续签）","brief":"哈尔滨南岗区松花江街道环境卫生清扫保洁服务","url":"http://www.ccgp.gov.cn/cggg/dfgg/jzxcs/202612/t20261213_27870066.htm"},{"t":"哈尔滨市南岗区七政街道办事处2027年整体环境卫生保洁项目竞争性磋商公告","y":"磋商","m":"预算：84.83万元","d":"期限：12个月","brief":"哈尔滨南岗区七政街道2027年整体环境卫生保洁，含垃圾清理转运、庭院楼道保洁、街路清扫、旱厕与压缩车作业","url":"http://www.ccgp.gov.cn/cggg/dfgg/jzxcs/202612/t20261213_27870201.htm"}]},{"name":"吉林","items":[{"t":"浑江区城乡环卫一体化项目中标(成交)结果公告","y":"中标","m":"中标：5486.94万元","a":"年化约1828.98万","d":"期限：3年（分年度签订，每12个月考核续签）","brief":"白山浑江区城乡环卫一体化项目，长沙盈峰环境产业中标，评审得分91.87","url":"http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261211_27861583.htm"}]},{"name":"辽宁","items":[{"t":"甘井子区环境卫生作业服务项目招标公告","y":"招标","m":"预算：36993.88万元","a":"16包合计，年化3.699亿","d":"期限：1年（最多续签两次）","brief":"大连甘井子区第四轮环卫市场化作业16个标包合计3.699亿/年，覆盖道路与桥梁清扫保洁冲洗、绿地保洁、野广告清理、公厕管护、垃圾分类清运、粪便清运、中转站运维、雨水井清掏、除运雪及海上环卫；仅面向小微企业，不接受联合体与分包","url":"http://www.ccgp.gov.cn/cggg/dfgg/gkzb/202612/t20261211_27867867.htm"}]},{"name":"河北","items":[{"t":"围场满族蒙古族自治县城区环卫保洁与园林绿化综合市场化运营服务项目更正公告","y":"更正","m":"预算：见原文","d":"期限：见原文","brief":"承德围场县城区环卫保洁＋园林绿化综合市场化运营（12-03首发），本次更正采购文件","url":"http://www.ccgp.gov.cn/cggg/dfgg/gzgg/202612/t20261211_27859848.htm"}]}]},{"slug":"northwest","num":"4️⃣","emoji":"","name":"西北","key":false,"provinces":[{"name":"青海","items":[{"t":"青海至祥工程项目管理有限公司关于兴海县第二生活垃圾填埋场渗滤液处理设施升级改造项目的竞争性磋商公告","y":"磋商","m":"预算：141.45万元","d":"期限：按合同约定执行","brief":"海南州兴海县第二生活垃圾填埋场渗滤液处理设施升级改造","url":"http://www.ccgp.gov.cn/cggg/dfgg/jzxcs/202612/t20261212_27869418.htm"}]}]},{"slug":"south","num":"5️⃣","emoji":"","name":"华南","key":false,"provinces":[{"name":"福建","items":[{"t":"福州市晋安区环卫一体化项目鼓山镇服务项目结果公告（采购包1）","y":"中标","m":"中标：5329.56万元","a":"年化约2664.78万","d":"期限：2年（一年一签，2664.78万/年）","brief":"福州晋安区环卫一体化鼓山镇服务，凯盛环境服务集团中标，得分97.08，总服务期金额5329.56万","url":"http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261211_27864353.htm"},{"t":"漳浦县马坪镇全域卫生清扫保洁及生活垃圾、牛皮鲜清理项目公开招标招标公告","y":"招标","m":"预算：480.00万元","d":"期限：见原文","brief":"漳州漳浦县马坪镇全域卫生清扫保洁＋生活垃圾及牛皮癣清理","url":"http://www.ccgp.gov.cn/cggg/dfgg/gkzb/202612/t20261211_27865812.htm"}]},{"name":"广西","items":[{"t":"广西瀚雅项目管理有限公司关于桂林市七星区城市管理局绿化养护项目（2026年12月-2028年12月）的竞争性磋商公告","y":"磋商","m":"预算：234.80万元","d":"期限：2年（合同签订之日起）","brief":"桂林七星区辖区绿化养护＋砍伐危险树木服务两年标，专门面向中小微企业","url":"http://www.ccgp.gov.cn/cggg/dfgg/jzxcs/202612/t20261211_27867737.htm"}]},{"name":"湖南","items":[{"t":"岳阳绿色化工高新技术产业开发区管理委员会2026-2027年（云溪片区）环卫管理项目竞争性磋商公告","y":"磋商","m":"预算：77.65万元","d":"期限：合同签订之日起一年","brief":"岳阳绿色化工高新区云溪片区2026-2027年度环卫管理服务，专门面向中小企业","url":"http://www.ccgp.gov.cn/cggg/dfgg/jzxcs/202612/t20261211_27863604.htm"}]}]},{"slug":"east","num":"6️⃣","emoji":"","name":"华东","key":false,"provinces":[{"name":"上海","items":[{"t":"长宁区绿化与市容管理局废弃物处理委托运营服务单一来源采购项目的中标（成交）结果公告","y":"中标","m":"中标：4350.42万元","a":"年化约2175.21万","d":"期限：2年","brief":"上海长宁区废弃物处理委托运营，涵盖干垃圾泊位、湿垃圾智能化转运车间、粪便预处理、通沟污泥处理、渗滤液处理五大作业区及站内保洁灭蝇除臭设备运维，上海城投环境（集团）中标","url":"http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261211_27862777.htm"},{"t":"环卫车辆冲洗水处置的公开招标公告","y":"招标","m":"预算：450.00万元","d":"期限：见原文","brief":"上海普陀区环境卫生管理服务中心环卫车辆冲洗水处置服务","url":"http://www.ccgp.gov.cn/cggg/dfgg/gkzb/202612/t20261211_27859388.htm"},{"t":"堡镇农村地区综合保洁服务2027-2029年度服务项目的公开招标公告","y":"招标","m":"预算：400.00万元","a":"年化约133.33万","d":"期限：2027-2029年（一年一签，考核续签）","brief":"上海崇明堡镇农村地区综合保洁三年标，按年度考核续签","url":"http://www.ccgp.gov.cn/cggg/dfgg/gkzb/202612/t20261211_27867897.htm"},{"t":"金山区漕泾镇环卫保洁服务项目的公开招标公告","y":"招标","m":"预算：339.42万元","d":"期限：招一年延用三年（至2029-12-31，一年一签）","brief":"上海金山漕泾镇环卫保洁，招一年延用三年，2027-01-04开标","url":"http://www.ccgp.gov.cn/cggg/dfgg/gkzb/202612/t20261212_27869059.htm"},{"t":"2027年-2028年横沙乡公共区域绿化养护的竞争性磋商公告","y":"磋商","m":"预算：333.13万元","d":"期限：至2028-01-31","brief":"上海崇明横沙乡公共区域绿化养护","url":"http://www.ccgp.gov.cn/cggg/dfgg/jzxcs/202612/t20261212_27869267.htm"},{"t":"绿化垃圾处置的竞争性磋商公告","y":"磋商","m":"预算：310.00万元","d":"期限：见原文","brief":"上海普陀区环境卫生管理服务中心绿化垃圾处置服务","url":"http://www.ccgp.gov.cn/cggg/dfgg/jzxcs/202612/t20261212_27868541.htm"},{"t":"2027年马桥镇垃圾压缩站运营管理服务的中标（成交）结果公告","y":"中标","m":"中标：149.52万元","d":"期限：见原文","brief":"上海闵行马桥镇垃圾压缩站运营管理服务","url":"http://www.ccgp.gov.cn/cggg/dfgg/zbgg/202612/t20261212_27869366.htm"},{"t":"2027年泖港镇市容管理服务项目的竞争性磋商公告","y":"磋商","m":"预算：138.15万元","d":"期限：2027-01-01至2027-12-31","brief":"上海松江泖港镇市容管理服务","url":"http://www.ccgp.gov.cn/cggg/dfgg/jzxcs/202612/t20261212_27868940.htm"}]},{"name":"安徽","items":[{"t":"南陵县建筑垃圾资源化利用处置招标项目成交结果公告","y":"成交","m":"成交：299.70万元","d":"期限：见原文","brief":"芜湖南陵县建筑垃圾资源化利用处置服务","url":"http://www.ccgp.gov.cn/cggg/dfgg/cjgg/202612/t20261212_27869604.htm"},{"t":"颍上县新一轮国道及部分省道保洁清障项目竞争性磋商公告","y":"磋商","m":"预算：266.85万元","d":"期限：180日历天","brief":"阜阳颍上县国省道干线保洁清障，含路面桥梁保洁、绿化修剪、杂草清除、道路巡查与应急抢险","url":"http://www.ccgp.gov.cn/cggg/dfgg/jzxcs/202612/t20261212_27869043.htm"},{"t":"泾县建筑垃圾中转站管理和城区及社区主要道路两侧、城区主要进出口沿线建筑装潢垃圾清理及中转站建筑垃圾中转运输服务项目成交结果公告","y":"成交","m":"成交：148.67万元","d":"期限：见原文","brief":"宣城泾县建筑垃圾中转站管理＋城区道路两侧及主要进出口沿线装潢垃圾清理运输","url":"http://www.ccgp.gov.cn/cggg/dfgg/cjgg/202612/t20261212_27869580.htm"},{"t":"2027年高新区（弋江区）生活垃圾渗滤液无害化处置服务项目竞争性磋商公告","y":"磋商","m":"预算：71.40万元","d":"期限：见原文","brief":"芜湖弋江区2027年生活垃圾渗滤液无害化处置服务","url":"http://www.ccgp.gov.cn/cggg/dfgg/jzxcs/202612/t20261212_27869507.htm"}]}]},{"slug":"southwest","num":"7️⃣","emoji":"","name":"西南","key":false,"provinces":[{"name":"四川","items":[{"t":"成都高新技术产业开发区肖家河街道办事处肖家河街道辖区公共区域环境卫生、绿化管养及南片区自管院落环境卫生服务项目(二次)招标公告","y":"招标","m":"预算：1856.55万元","d":"期限：一采3年，一年一签","brief":"成都高新区肖家河街道辖区公共区域环境卫生＋绿化管养＋南片区自管院落环境卫生，二次招标","url":"http://www.ccgp.gov.cn/cggg/dfgg/gkzb/202612/t20261211_27866388.htm"},{"t":"隆昌市龙市镇人民政府2027年龙市镇场镇环卫保洁服务项目竞争性磋商公告","y":"磋商","m":"预算：79.00万元","d":"期限：2027-01-01至2027-12-31","brief":"内江隆昌龙市镇场镇环卫保洁一年期服务","url":"http://www.ccgp.gov.cn/cggg/dfgg/jzxcs/202612/t20261211_27863723.htm"}]}]}]};
+</script>
+<script>
+const DATA_DATE = window.DASHBOARD_DATA.date;
+const REGIONS = window.DASHBOARD_DATA.regions;
+
+const TYPE_BADGE = { "意向":"b-yx", "需求公示":"b-yx", "招标":"b-zb", "磋商":"b-cs", "谈判":"b-cs", "单一来源":"b-cs", "中标":"b-zd", "更正":"b-gz" };
+// 分类排序：0 采购需求(意向/需求公示) → 1 招标公告(招标/磋商/谈判/单一来源) → 2 中标公告 → 3 更正公告
+function cat(y){
+  if (y==="意向" || y==="需求公示") return { k:0, n:"采购需求公示" };
+  if (y==="中标") return { k:2, n:"中标公告" };
+  if (y==="更正") return { k:3, n:"更正公告" };
+  return { k:1, n:"招标公告" };
+}
+const CAT_ORDER = ["采购需求公示","招标公告","中标公告","更正公告"];
+function sortedItems(items){
+  return items.slice().sort((a,b)=>cat(a.y).k - cat(b.y).k);
+}
+function provCountLine(items){
+  const cnt = {};
+  items.forEach(i=>{ const c = cat(i.y).n; cnt[c] = (cnt[c]||0)+1; });
+  return CAT_ORDER.filter(n=>cnt[n]).map(n=>`<b>${n}${cnt[n]}条</b>`).join("丨");
+}
+function countRegion(r){ return r.provinces.reduce((s,p)=>s+p.items.length,0); }
+function countAll(){ return REGIONS.reduce((s,r)=>s+countRegion(r),0); }
+function countKey(){ const r = REGIONS.find(r=>r.key); return r?countRegion(r):0; }
+function countYx(){ let n=0; REGIONS.forEach(r=>r.provinces.forEach(p=>p.items.forEach(i=>{ if(i.y==="意向"||i.y==="需求公示") n++; }))); return n; }
+function findRegion(slug){ return REGIONS.find(r=>r.slug===slug); }
+
+function toast(msg){
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.style.display = "block";
+  setTimeout(()=>{ t.style.display = "none"; }, 1800);
+}
+function copyLink(url){
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(()=>toast("✅ 链接已复制")).catch(()=>toast("🔗 " + url));
+  } else { toast("🔗 " + url); }
+}
+function copyCurrentLink(){ copyLink(location.href); }
+
+function renderHome(){
+  document.getElementById("dateLine").textContent = "公告发布日期：" + DATA_DATE;
+  document.getElementById("sumKey").textContent = countKey();
+  document.getElementById("sumAll").textContent = countAll();
+  document.getElementById("sumYx").textContent = countYx();
+  const home = document.getElementById("home");
+  home.innerHTML = "";
+  REGIONS.forEach((r)=>{
+    const total = countRegion(r);
+    const chips = r.provinces.map(p=>`<span class="chip chip-go" data-r="${r.slug}" data-p="${encodeURIComponent(p.name)}" title="点击查看${p.name}公告明细">${p.name} ${p.items.length}条 ›</span>`).join("");
+    const card = document.createElement("div");
+    card.className = "region-card" + (r.key?" key":"");
+    card.onclick = ()=>{ location.hash = "r=" + r.slug; };
+    card.innerHTML = `
+      <div class="rc-num">${r.num}</div>
+      <div class="rc-main">
+        <div class="rc-name"><span class="emoji">${r.emoji}</span>${r.key?"★ ":""}${r.name}</div>
+        <div class="rc-prov">${chips}</div>
+      </div>
+      <div class="rc-count"><div class="n">${total}</div><div class="t">条公告</div></div>
+      <div class="rc-arrow">›</div>`;
+    card.querySelectorAll(".chip-go").forEach(el=>{
+      el.onclick = (e)=>{ e.stopPropagation(); location.hash = "r=" + el.getAttribute("data-r") + "&p=" + el.getAttribute("data-p"); };
+    });
+    home.appendChild(card);
+  });
+}
+
+function itemHTML(i){
+  const badgeCls = TYPE_BADGE[i.y] || "b-cs";
+  const dur = (i.d || "期限：未公布").replace(/^期限：/, "");
+  let amount;
+  if (i.a) {
+    amount = `<b>年化 ${i.a}</b>` + (i.m && i.m !== i.a ? ` ｜ 总额 ${i.m}` : "");
+  } else {
+    amount = `<b>${i.m || "金额：未公布"}</b>`;
+  }
+  return `
+    <div class="item">
+      <div class="item-title"><span class="badge ${badgeCls}">${i.y}</span>${i.t}</div>
+      <div class="item-meta">${amount} ｜ 服务时长：${dur}</div>
+      <div class="item-brief"><span class="bl">简介：</span>${i.brief}</div>
+      <a class="item-link" href="${i.url}" target="_blank">查看公告原文 ↗</a>
+    </div>`;
+}
+
+function renderProvBlock(region, prov){
+  const block = document.createElement("div");
+  block.className = "prov-block";
+  const provUrl = location.origin + location.pathname + "#r=" + region.slug + "&p=" + encodeURIComponent(prov.name);
+  const head = document.createElement("div");
+  head.className = "prov-head" + (region.key?" key-prov":"");
+  head.innerHTML = `<span class="prov-name">📍${prov.name}</span>
+    <span class="pc">${prov.items.length}条</span>
+    <span class="prov-cnt">${provCountLine(prov.items)}</span>
+    <span class="prov-link" data-url="${provUrl}">🔗 省专属链接</span>`;
+  head.querySelector(".prov-link").onclick = (e)=>copyLink(e.target.getAttribute("data-url"));
+  block.appendChild(head);
+  const groups = {};
+  sortedItems(prov.items).forEach(i=>{ const c = cat(i.y).n; (groups[c]=groups[c]||[]).push(i); });
+  CAT_ORDER.forEach(name=>{
+    const arr = groups[name];
+    if (!arr || !arr.length) return;
+    const sec = document.createElement("div");
+    sec.className = "cat-sec";
+    const secHead = document.createElement("div");
+    secHead.className = "cat-head";
+    secHead.innerHTML = `${name}<span class="cn">${arr.length}条</span>`;
+    sec.appendChild(secHead);
+    arr.forEach(i=>{ sec.insertAdjacentHTML("beforeend", itemHTML(i)); });
+    block.appendChild(sec);
+  });
+  return block;
+}
+
+function showDetail(region, provName){
+  document.getElementById("home").style.display = "none";
+  const detail = document.getElementById("detail");
+  detail.style.display = "block";
+  const dTitle = document.getElementById("dTitle");
+  const dBody = document.getElementById("dBody");
+
+  if (provName) {
+    const prov = region.provinces.find(p=>p.name===provName);
+    if (!prov) { location.hash = "r=" + region.slug; return; }
+    dTitle.textContent = region.num + " " + region.emoji + " " + region.name + " · " + provName;
+    dTitle.className = "detail-title" + (region.key?" key":"");
+    document.getElementById("dSub").textContent = "公告发布日期：" + DATA_DATE + " · " + provName + " 共" + prov.items.length + "条 · 按【采购需求公示 → 招标公告 → 中标公告】分组展示";
+    dBody.innerHTML = "";
+    dBody.appendChild(renderProvBlock(region, prov));
+    document.getElementById("backBtn").textContent = "← 返回" + region.name;
+  } else {
+    const total = countRegion(region);
+    dTitle.textContent = region.num + " " + region.emoji + " " + region.name + " · 共" + total + "条";
+    dTitle.className = "detail-title" + (region.key?" key":"");
+    document.getElementById("dSub").textContent = "公告发布日期：" + DATA_DATE + " · 每省内按【采购需求公示 → 招标公告 → 中标公告】分组 · 点击省名标签可直接跳转该省";
+    dBody.innerHTML = "";
+    region.provinces.forEach(p=>{ dBody.appendChild(renderProvBlock(region, p)); });
+    document.getElementById("backBtn").textContent = "← 返回区域总览";
+  }
+  window.scrollTo(0,0);
+}
+
+function route(){
+  const params = new URLSearchParams(location.hash.slice(1));
+  const rSlug = params.get("r");
+  const pName = params.get("p");
+  if (!rSlug) { goHomeView(); return; }
+  const region = findRegion(rSlug);
+  if (!region) { goHomeView(); return; }
+  showDetail(region, pName);
+}
+function goHomeView(){
+  document.getElementById("detail").style.display = "none";
+  document.getElementById("home").style.display = "block";
+  window.scrollTo(0,0);
+}
+function routeBack(){
+  const params = new URLSearchParams(location.hash.slice(1));
+  if (params.get("p")) { location.hash = "r=" + params.get("r"); }
+  else { location.hash = ""; }
+}
+window.addEventListener("hashchange", route);
+
+renderHome();
+route();
+</script>
+</body>
+</html>
